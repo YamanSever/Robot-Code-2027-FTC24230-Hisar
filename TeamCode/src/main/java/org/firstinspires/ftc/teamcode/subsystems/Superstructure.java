@@ -14,13 +14,9 @@ public class Superstructure {
     public static final Gate gate = new Gate();
     public static final Feeder feeder = new Feeder();
     public static final Intake intake = new Intake();
-
     public static double RPM = 1900.0;
-
     private static boolean isShooting = false;
-
     public static boolean flywheelIdleMode = true;
-
     public static double flywheelIdleRPM = 1500.0;
 
     public static void init(HardwareMap hardwareMap) {
@@ -31,6 +27,7 @@ public class Superstructure {
     }
 
     public static void periodic() {
+
         if (flywheelIdleMode && !isShooting) {
             flywheel.setSetpointRPM(flywheelIdleRPM);
         }
@@ -81,7 +78,7 @@ public class Superstructure {
         feeder.setFeederMotor(0.8);
     }
 
-    public static void stopShooting(){
+    public static void stopSystem(){
         gate.close();
         isShooting = false;
         feeder.setFeederMotor(0.0);

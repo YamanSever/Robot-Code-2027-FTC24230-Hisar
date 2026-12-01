@@ -28,7 +28,7 @@ public class redTeleop extends OpMode {
         }else if(gamepad1.left_bumper){
             Superstructure.startIntake();
         }else {
-            Superstructure.stopShooting();
+            Superstructure.stopSystem();
         }
 
         Superstructure.periodic();

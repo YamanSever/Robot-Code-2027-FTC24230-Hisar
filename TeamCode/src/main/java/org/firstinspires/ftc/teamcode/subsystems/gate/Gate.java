@@ -12,14 +12,11 @@ import org.firstinspires.ftc.teamcode.wrappers.WSubsystem;
 public class Gate extends WSubsystem {
     public static double CLOSED_POS = 0.5175; // 1535 µs
     public static double OPEN_POS   = 0.3000; // 1100 µs
-
     public static double CLOSED_DEG   = 185.0;
     public static double OPEN_DEG     = 110.0;
-    public static double TOL_DEG      = 8.0;
-
+    public static double TOLERANS_DEG      = 8.0;
     private ServoImplEx gateServo;
     private AnalogInput gateEncoder;
-
     private double targetPos = CLOSED_POS;
     private double lastPos = Double.NaN;
     private double encoderDeg = 0.0;
@@ -45,10 +42,10 @@ public class Gate extends WSubsystem {
         return d;
     }
 
-    public boolean isOpen()   { return Math.abs(angleDiff(encoderDeg, OPEN_DEG))   <= TOL_DEG; }
-    public boolean isClosed() { return Math.abs(angleDiff(encoderDeg, CLOSED_DEG)) <= TOL_DEG; }
+    public boolean isOpen()   { return Math.abs(angleDiff(encoderDeg, OPEN_DEG))   <= TOLERANS_DEG; }
 
     public void open()  { targetPos = OPEN_POS; }
+
     public void close() { targetPos = CLOSED_POS; }
 
     @Override public void periodic() { }
