@@ -25,19 +25,23 @@ public class kirmiziOrnekOtonom extends OtonomTemel {
     @Override
     protected void otonom() {
         // 1) Ön yüklemeyi at
-        ileriGit(3);
-        atisYap();
+        ileriGit(3).timeout(1.5);
+        atisYap().timeout(6);
 
-        // 2) Yerdeki topları topla
+        // 2) Yerdeki topları topla (en fazla 3 sn sür, varamazsa bırak)
         kolIndir();
-        toplayarakIleriGit(20);
+        toplayarakIleriGit(20).timeout(3);
         kolKaldir();
 
         // 3) Geri dön ve tekrar at
-        geriGit(20);
-        atisYap();
+        geriGit(20).timeout(3);
+        if (!ulastiMi()) {
+            // Geri dönüş yarım kaldı (örneğin bir robota çarptı): biraz bekle, sonra at.
+            bekle(0.5);
+        }
+        atisYap().timeout(5);
 
         // 4) Park et
-        konumaGit(10, 92, 0);
+        konumaGit(10, 92, 0).timeout(4);
     }
 }

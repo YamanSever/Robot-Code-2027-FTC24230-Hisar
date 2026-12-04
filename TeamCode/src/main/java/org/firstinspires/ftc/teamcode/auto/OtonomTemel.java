@@ -10,8 +10,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
-import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.light.Light;
+import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
 
 /**
  * ÖĞRENCİLER İÇİN OTONOM TEMEL SINIFI
@@ -22,28 +22,34 @@ import org.firstinspires.ftc.teamcode.subsystems.light.Light;
  *   3) otonom() metodunun içine adımları sırayla yaz:
  *
  *        ileriGit(24);
- *        atisYap();
+ *        ileriGit(24).timeout(2);   // 2 sn içinde varamazsa bırakır, sonraki adıma geçer
+ *        atisYap().timeout(5);
  *        kolIndir();
- *        toplayarakIleriGit(20);
- *        kolKaldir();
+ *        toplayarakIleriGit(20).timeout(3);
  *
- * Her fonksiyon işi BİTENE kadar bekler, sonra bir sonraki satıra geçilir.
+ *        if (!ulastiMi()) { ... }    // son adım zaman aşımına uğradıysa ne yapılacağı
+ *
+ * Adımlar yazıldığı sırayla, biri bitince diğeri çalışır.
  * Birimler: mesafe = inç, açı = derece, süre = saniye.
+ *
+ * DİKKAT: otonom() içinde adımlar arasına normal Java kodu yazacaksan
+ * (if, telemetri, değişken okuma), önce ulastiMi() çağır. Böylece önceki
+ * adım bitmiş olur ve robotun güncel durumunu okursun.
  */
 public abstract class OtonomTemel extends LinearOpMode {
 
-    // ---------------- Ayarlar (robotta test ederek değiştirin) ----------------
-    /** Bir sürüş hareketi en fazla bu kadar sürebilir; sonra vazgeçilir. */
+    // ---------------- Varsayılan zaman aşımları (.timeout() yazılmazsa) ----------------
     public static double SURUS_ZAMAN_ASIMI_SN = 4.0;
+    public static double DONUS_ZAMAN_ASIMI_SN = 2.0;
+    public static double ATIS_ZAMAN_ASIMI_SN = 7.0;
+
+    // ---------------- Diğer ayarlar (robotta test ederek değiştirin) ----------------
     /** Dönüşte bu kadar dereceye yaklaşınca "tamam" sayılır. */
     public static double DONUS_TOLERANS_DERECE = 3.0;
-    public static double DONUS_ZAMAN_ASIMI_SN = 2.0;
     /** Besleme başladıktan sonra kaç saniye top atılsın. */
     public static double ATIS_SURESI_SN = 3.0;
     /** Limelight hedefe kilitlenemezse bu kadar saniye sonra kilitsiz atış yapılır. */
     public static double KILITSIZ_ATIS_SN = 3.0;
-    /** Atış en fazla bu kadar sürebilir (hiç atış olmasa bile). */
-    public static double ATIS_ZAMAN_ASIMI_SN = 7.0;
     /** Intake kolunun inip kalkması için beklenen süre. */
     public static double KOL_HAREKET_SURESI_SN = 0.4;
 
@@ -62,6 +68,63 @@ public abstract class OtonomTemel extends LinearOpMode {
 
     /** Otonom adımları buraya sırayla yazılır. */
     protected abstract void otonom();
+
+    // =====================================================================
+    //                    ADIM ve .timeout()
+    // =====================================================================
+
+    /** Bir adımın yaptığı iş. Verilen sürede bitirirse true, zaman aşımında false döner. */
+    private interface AdimIsi {
+        boolean calistir(double timeoutSn);
+    }
+
+    /**
+     * Fonksiyonların döndürdüğü adım. Arkasına .timeout(saniye) yazılabilir.
+     * Adım, bir sonraki fonksiyon çağrıldığında (veya otonom bitince) çalışır.
+     */
+    public static final class Adim {
+        private final AdimIsi is;
+        private double timeoutSn;
+
+        private Adim(AdimIsi is, double varsayilanTimeoutSn) {
+            this.is = is;
+            this.timeoutSn = varsayilanTimeoutSn;
+        }
+
+        /** Adım en fazla bu kadar saniye sürer; bitmezse bırakılır ve sonraki adıma geçilir. */
+        public Adim timeout(double saniye) {
+            this.timeoutSn = saniye;
+            return this;
+        }
+    }
+
+    private Adim bekleyenAdim = null;
+    private boolean sonAdimUlasti = true;
+
+    /** Yeni adımı sıraya koyar (önce bekleyen adımı çalıştırır). */
+    private Adim adimEkle(double varsayilanTimeoutSn, AdimIsi is) {
+        bekleyeniCalistir();
+        bekleyenAdim = new Adim(is, varsayilanTimeoutSn);
+        return bekleyenAdim;
+    }
+
+    /** Sırada bekleyen adım varsa şimdi çalıştırır. */
+    private void bekleyeniCalistir() {
+        if (bekleyenAdim == null) return;
+        Adim adim = bekleyenAdim;
+        bekleyenAdim = null;
+        sonAdimUlasti = adim.is.calistir(adim.timeoutSn);
+    }
+
+    /**
+     * Son adım zamanında bitti mi? Zaman aşımına uğradıysa false.
+     * Örnek:  ileriGit(30).timeout(2);
+     *         if (!ulastiMi()) { geriGit(5); }
+     */
+    public boolean ulastiMi() {
+        bekleyeniCalistir();
+        return sonAdimUlasti;
+    }
 
     // ---------------- Çalıştırma (dokunmaya gerek yok) ----------------
 
@@ -86,8 +149,9 @@ public abstract class OtonomTemel extends LinearOpMode {
         if (isStopRequested()) return;
 
         otonom();
+        bekleyeniCalistir(); // son adım
 
-        // Otonom bitti: her şeyi durdur, konumu kaydet, süre bitene kadar yerinde dur.
+        // Otonom bitti: her şeyi durdur, süre bitene kadar yerinde dur, konumu kaydet.
         Superstructure.stopSystem();
         Superstructure.flywheelIdleMode = false;
         Superstructure.flywheel.setSetpointRPM(0.0);
@@ -104,56 +168,67 @@ public abstract class OtonomTemel extends LinearOpMode {
     // =====================================================================
 
     /** Robotun baktığı yöne doğru verilen inç kadar ileri gider. */
-    public void ileriGit(double inc) {
-        Pose p = follower.pose();
-        double h = p.heading();
-        git(new Pose(p.x() + inc * Math.cos(h), p.y() + inc * Math.sin(h), h));
+    public Adim ileriGit(final double inc) {
+        return adimEkle(SURUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Pose p = follower.pose();
+                double h = p.heading();
+                return gitIc(new Pose(p.x() + inc * Math.cos(h), p.y() + inc * Math.sin(h), h), timeoutSn);
+            }
+        });
     }
 
     /** Verilen inç kadar geri gider (robotun yönü değişmez). */
-    public void geriGit(double inc) {
-        ileriGit(-inc);
+    public Adim geriGit(double inc) {
+        return ileriGit(-inc);
     }
 
     /** Robotun sağına doğru yengeç gibi kayar (mecanum). */
-    public void sagaKay(double inc) {
-        Pose p = follower.pose();
-        double h = p.heading();
-        git(new Pose(p.x() + inc * Math.sin(h), p.y() - inc * Math.cos(h), h));
+    public Adim sagaKay(final double inc) {
+        return adimEkle(SURUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Pose p = follower.pose();
+                double h = p.heading();
+                return gitIc(new Pose(p.x() + inc * Math.sin(h), p.y() - inc * Math.cos(h), h), timeoutSn);
+            }
+        });
     }
 
     /** Robotun soluna doğru yengeç gibi kayar (mecanum). */
-    public void solaKay(double inc) {
-        sagaKay(-inc);
+    public Adim solaKay(double inc) {
+        return sagaKay(-inc);
     }
 
     /** Sahada verilen noktaya gider ve verilen açıya döner. */
-    public void konumaGit(double x, double y, double derece) {
-        git(new Pose(x, y, Math.toRadians(derece)));
+    public Adim konumaGit(final double x, final double y, final double derece) {
+        return adimEkle(SURUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                return gitIc(new Pose(x, y, Math.toRadians(derece)), timeoutSn);
+            }
+        });
     }
 
     /** Olduğu yerde sola (saat yönünün tersine) döner. */
-    public void solaDon(double derece) {
-        aciyaDon(Math.toDegrees(follower.pose().heading()) + derece);
+    public Adim solaDon(final double derece) {
+        return adimEkle(DONUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                return donIc(Math.toDegrees(follower.pose().heading()) + derece, timeoutSn);
+            }
+        });
     }
 
     /** Olduğu yerde sağa (saat yönünde) döner. */
-    public void sagaDon(double derece) {
-        aciyaDon(Math.toDegrees(follower.pose().heading()) - derece);
+    public Adim sagaDon(double derece) {
+        return solaDon(-derece);
     }
 
     /** Olduğu yerde sahaya göre verilen açıya döner (0 = sağ, 90 = ileri). */
-    public void aciyaDon(double derece) {
-        double hedef = Math.toRadians(derece);
-        Pose p = follower.pose();
-        follower.hold(new Pose(p.x(), p.y(), hedef));
-        ElapsedTime sure = new ElapsedTime();
-        while (opModeIsActive() && sure.seconds() < DONUS_ZAMAN_ASIMI_SN) {
-            donguBasi();
-            double hata = Math.toDegrees(aciFarki(hedef, follower.pose().heading()));
-            if (Math.abs(hata) < DONUS_TOLERANS_DERECE) break;
-            donguSonu();
-        }
+    public Adim aciyaDon(final double derece) {
+        return adimEkle(DONUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                return donIc(derece, timeoutSn);
+            }
+        });
     }
 
     // =====================================================================
@@ -161,22 +236,169 @@ public abstract class OtonomTemel extends LinearOpMode {
     // =====================================================================
 
     /** Limelight ile hedefe döner, flywheel hazır olunca topları atar. */
-    public void atisYap() {
-        atisYap(ATIS_SURESI_SN);
+    public Adim atisYap() {
+        return atisYap(ATIS_SURESI_SN);
     }
 
     /** atisYap() ile aynı, ama kaç saniye top atılacağını sen seçersin. */
-    public void atisYap(double atisSuresiSn) {
+    public Adim atisYap(final double atisSuresiSn) {
+        return adimEkle(ATIS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                return atisIc(atisSuresiSn, timeoutSn);
+            }
+        });
+    }
+
+    // =====================================================================
+    //                    INTAKE ve KOL FONKSİYONLARI
+    // =====================================================================
+
+    /** Intake kolunu aşağı indirir (top toplama pozisyonu). */
+    public Adim kolIndir() {
+        return adimEkle(KOL_HAREKET_SURESI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Superstructure.intake.armDown();
+                bekleIc(Math.min(KOL_HAREKET_SURESI_SN, timeoutSn));
+                return true;
+            }
+        });
+    }
+
+    /** Intake kolunu yukarı kaldırır. */
+    public Adim kolKaldir() {
+        return adimEkle(KOL_HAREKET_SURESI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Superstructure.intake.armUp();
+                bekleIc(Math.min(KOL_HAREKET_SURESI_SN, timeoutSn));
+                return true;
+            }
+        });
+    }
+
+    /** Intake'i çalıştırır; intakeDurdur() çağrılana kadar çalışmaya devam eder. */
+    public void intakeBaslat() {
+        bekleyeniCalistir();
+        Superstructure.startIntake();
+    }
+
+    /** Intake'i ve feeder'ı durdurur. */
+    public void intakeDurdur() {
+        bekleyeniCalistir();
+        Superstructure.stopSystem();
+    }
+
+    /** Takılan topu çıkarmak için intake'i ters çevirir, verilen süre sonra durdurur. */
+    public Adim intakeTersCevir(final double saniye) {
+        return adimEkle(saniye, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Superstructure.reverseIntake();
+                bekleIc(Math.min(saniye, timeoutSn));
+                Superstructure.stopSystem();
+                return true;
+            }
+        });
+    }
+
+    /** Intake çalışırken ileri gider, sonra intake'i durdurur. timeout sürüş kısmına uygulanır. */
+    public Adim toplayarakIleriGit(final double inc) {
+        return adimEkle(SURUS_ZAMAN_ASIMI_SN, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                Superstructure.startIntake();
+                Pose p = follower.pose();
+                double h = p.heading();
+                boolean ulasti = gitIc(new Pose(p.x() + inc * Math.cos(h), p.y() + inc * Math.sin(h), h), timeoutSn);
+                bekleIc(0.3); // son topun içeri girmesi için
+                Superstructure.stopSystem();
+                return ulasti;
+            }
+        });
+    }
+
+    // =====================================================================
+    //                    YARDIMCI FONKSİYONLAR
+    // =====================================================================
+
+    /** Robot hiçbir şey yapmadan verilen saniye kadar bekler. */
+    public Adim bekle(final double saniye) {
+        return adimEkle(saniye, new AdimIsi() {
+            public boolean calistir(double timeoutSn) {
+                bekleIc(Math.min(saniye, timeoutSn));
+                return true;
+            }
+        });
+    }
+
+    /** Derece cinsinden kolayca konum yazmak için: poz(56, 7, 90) */
+    public static Pose poz(double x, double y, double derece) {
+        return new Pose(x, y, Math.toRadians(derece));
+    }
+
+    // =====================================================================
+    //          İç işler (öğrencilerin değiştirmesine gerek yok)
+    // =====================================================================
+
+    /** Robotu verilen konuma düz bir çizgiyle götürür. Varırsa true, zaman aşımında false. */
+    private boolean gitIc(Pose hedef, double timeoutSn) {
+        Pose baslangic = follower.pose();
+        if (baslangic.distance(hedef) < 0.5) {
+            return donIc(Math.toDegrees(hedef.heading()), timeoutSn);
+        }
+        Path yol = Paths.line(baslangic, hedef).linear(baslangic, hedef);
+        follower.follow(yol);
+
+        ElapsedTime sure = new ElapsedTime();
+        // Yol bitene kadar bekle (bitince Pedro hedef noktada robotu tutar).
+        while (opModeIsActive() && follower.following() && sure.seconds() < timeoutSn) {
+            donguBasi();
+            donguSonu();
+        }
+        if (follower.following()) {
+            // Zaman aşımı: yolu bırak, olduğu yerde dur, sonraki adıma geç.
+            follower.hold(follower.pose());
+            return false;
+        }
+        // Robotun hedefte tam durması için kısa bir süre daha bekle.
+        ElapsedTime oturma = new ElapsedTime();
+        while (opModeIsActive() && follower.isBusy() && oturma.seconds() < 0.5
+                && sure.seconds() < timeoutSn) {
+            donguBasi();
+            donguSonu();
+        }
+        return true;
+    }
+
+    /** Olduğu yerde verilen saha açısına döner. Dönerse true, zaman aşımında false. */
+    private boolean donIc(double derece, double timeoutSn) {
+        double hedef = Math.toRadians(derece);
+        Pose p = follower.pose();
+        follower.hold(new Pose(p.x(), p.y(), hedef));
+        ElapsedTime sure = new ElapsedTime();
+        while (opModeIsActive() && sure.seconds() < timeoutSn) {
+            donguBasi();
+            double hata = Math.toDegrees(aciFarki(hedef, follower.pose().heading()));
+            if (Math.abs(hata) < DONUS_TOLERANS_DERECE) return true;
+            donguSonu();
+        }
+        // Zaman aşımı: olduğu yerde dur.
+        follower.hold(follower.pose());
+        return false;
+    }
+
+    /** Atış döngüsü. Atış süresi tamamlanırsa true, zaman aşımında false. */
+    private boolean atisIc(double atisSuresiSn, double timeoutSn) {
         ElapsedTime toplam = new ElapsedTime();
         ElapsedTime besleme = new ElapsedTime();
         boolean beslemeBasladi = false;
+        boolean tamamlandi = false;
         boolean eskiManualMode = Superstructure.manualMode;
+        // Kısa timeout verilirse yedek plan daha erken devreye girsin.
+        double kilitsizAtisSn = Math.min(KILITSIZ_ATIS_SN, timeoutSn * 0.5);
 
-        while (opModeIsActive() && toplam.seconds() < ATIS_ZAMAN_ASIMI_SN) {
+        while (opModeIsActive() && toplam.seconds() < timeoutSn) {
             donguBasi();
 
             // Yedek plan: hedef bulunamazsa sabit RPM ile, kilit beklemeden at.
-            if (!Superstructure.manualMode && toplam.seconds() > KILITSIZ_ATIS_SN
+            if (!Superstructure.manualMode && toplam.seconds() > kilitsizAtisSn
                     && !Superstructure.isLocked()) {
                 Superstructure.manualMode = true;
             }
@@ -194,7 +416,10 @@ public abstract class OtonomTemel extends LinearOpMode {
                 beslemeBasladi = true;
                 besleme.reset();
             }
-            if (beslemeBasladi && besleme.seconds() > atisSuresiSn) break;
+            if (beslemeBasladi && besleme.seconds() > atisSuresiSn) {
+                tamamlandi = true;
+                break;
+            }
 
             donguSonu();
         }
@@ -202,95 +427,14 @@ public abstract class OtonomTemel extends LinearOpMode {
         Superstructure.stopSystem();
         Superstructure.manualMode = eskiManualMode;
         ManualDrive.driveOrHold(follower, DrivePowers.zero());
+        return tamamlandi;
     }
 
-    // =====================================================================
-    //                    INTAKE ve KOL FONKSİYONLARI
-    // =====================================================================
-
-    /** Intake kolunu aşağı indirir (top toplama pozisyonu). */
-    public void kolIndir() {
-        Superstructure.intake.armDown();
-        bekle(KOL_HAREKET_SURESI_SN);
-    }
-
-    /** Intake kolunu yukarı kaldırır. */
-    public void kolKaldir() {
-        Superstructure.intake.armUp();
-        bekle(KOL_HAREKET_SURESI_SN);
-    }
-
-    /** Intake'i çalıştırır; intakeDurdur() çağrılana kadar çalışmaya devam eder. */
-    public void intakeBaslat() {
-        Superstructure.startIntake();
-    }
-
-    /** Intake'i ve feeder'ı durdurur. */
-    public void intakeDurdur() {
-        Superstructure.stopSystem();
-    }
-
-    /** Takılan topu çıkarmak için intake'i ters çevirir, verilen süre sonra durdurur. */
-    public void intakeTersCevir(double saniye) {
-        Superstructure.reverseIntake();
-        bekle(saniye);
-        Superstructure.stopSystem();
-    }
-
-    /** Intake çalışırken ileri gider, sonra intake'i durdurur. */
-    public void toplayarakIleriGit(double inc) {
-        intakeBaslat();
-        ileriGit(inc);
-        bekle(0.3); // son topun içeri girmesi için
-        intakeDurdur();
-    }
-
-    // =====================================================================
-    //                    YARDIMCI FONKSİYONLAR
-    // =====================================================================
-
-    /** Robot hiçbir şey yapmadan verilen saniye kadar bekler. */
-    public void bekle(double saniye) {
+    private void bekleIc(double saniye) {
         ElapsedTime sure = new ElapsedTime();
         while (opModeIsActive() && sure.seconds() < saniye) {
             donguBasi();
             donguSonu();
-        }
-    }
-
-    /** Derece cinsinden kolayca konum yazmak için: poz(56, 7, 90) */
-    public static Pose poz(double x, double y, double derece) {
-        return new Pose(x, y, Math.toRadians(derece));
-    }
-
-    // ---------------- İç işler (öğrencilerin değiştirmesine gerek yok) ----------------
-
-    /** Robotu verilen konuma düz bir çizgiyle götürür, varınca orada tutar. */
-    private void git(Pose hedef) {
-        Pose baslangic = follower.pose();
-        if (baslangic.distance(hedef) < 0.5) {
-            aciyaDon(Math.toDegrees(hedef.heading()));
-            return;
-        }
-        Path yol = Paths.line(baslangic, hedef).linear(baslangic, hedef);
-        follower.follow(yol);
-
-        ElapsedTime sure = new ElapsedTime();
-        // Yol bitene kadar bekle (bitince Pedro hedef noktada robotu tutar).
-        while (opModeIsActive() && follower.following()
-                && sure.seconds() < SURUS_ZAMAN_ASIMI_SN) {
-            donguBasi();
-            donguSonu();
-        }
-        // Robotun hedefte tam durması için kısa bir süre daha bekle.
-        ElapsedTime oturma = new ElapsedTime();
-        while (opModeIsActive() && follower.isBusy() && oturma.seconds() < 0.5) {
-            donguBasi();
-            donguSonu();
-        }
-        if (follower.following()) {
-            // Zaman aşımı: olduğu yerde dur.
-            follower.hold(follower.pose());
         }
     }
 
