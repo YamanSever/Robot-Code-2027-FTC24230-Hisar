@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystems.gate;
 
-import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
@@ -8,7 +7,6 @@ import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.teamcode.wrappers.WSubsystem;
 
-@Config
 public class Gate extends WSubsystem {
     public static double CLOSED_POS = 0.5175; // 1535 µs
     public static double OPEN_POS   = 0.3000; // 1100 µs

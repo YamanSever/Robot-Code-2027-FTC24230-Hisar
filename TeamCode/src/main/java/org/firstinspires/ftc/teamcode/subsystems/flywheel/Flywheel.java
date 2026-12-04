@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.subsystems.flywheel;
 
-import com.acmerobotics.dashboard.config.Config;
 import com.arcrobotics.ftclib.controller.PIDController;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.wrappers.WSubsystem;
 import org.firstinspires.ftc.teamcode.wrappers.WVelocityGroup;
 
 
-//@Config
+//@Configurable
 public class Flywheel extends WSubsystem {
 //    public static double ks=0.0;
 //    public static double kv=0.0;

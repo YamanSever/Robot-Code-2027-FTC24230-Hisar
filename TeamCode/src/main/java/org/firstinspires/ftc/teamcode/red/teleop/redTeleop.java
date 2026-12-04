@@ -1,27 +1,49 @@
 package org.firstinspires.ftc.teamcode.red.teleop;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
+import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
 
 @TeleOp(name = "redTeleop")
 public class redTeleop extends OpMode {
-    private Telemetry tel;
+    private TelemetryManager panels;
+    private Follower follower;
 
     @Override
     public void init() {
-        tel = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+        panels = PanelsTelemetry.INSTANCE.getTelemetry();
+        follower = Constants.create(hardwareMap);
         Superstructure.init(hardwareMap);
+        Superstructure.vision.setPipeline(0);   // kırmızı
         Superstructure.reset();
     }
 
     @Override
     public void loop() {
         Superstructure.read();
+
+        DrivePowers powers = ManualDrive.fieldCentric(
+                gamepad1.left_stick_y,
+                gamepad1.left_stick_x,
+                -gamepad1.right_stick_x,
+                follower.pose().heading()
+        );
+        ManualDrive.driveOrHold(follower, powers);
+        follower.update();
+
+        Pose robotPose = follower.pose();
+
+        telemetry.addData("Robot X", robotPose.x());
+        telemetry.addData("Robot Y", robotPose.y());
+        telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
 
         if(gamepad1.right_bumper){
             Superstructure.setShootSystem();
@@ -30,15 +52,18 @@ public class redTeleop extends OpMode {
         }else {
             Superstructure.stopSystem();
         }
+        Superstructure.updateLight();
 
         Superstructure.periodic();
         Superstructure.write();
 
-        tel.addData("Controller hedef", Superstructure.flywheel.getTarget());
-        tel.addData("Gerçek RPM", Superstructure.flywheel.getShooterRPM());
-        tel.addData("Gate deg", Superstructure.gate.getEncoderDeg());
-        tel.update();
+        panels.debug("Controller hedef", Superstructure.flywheel.getTarget());
+        panels.debug("Gerçek RPM", Superstructure.flywheel.getShooterRPM());
+        panels.update(telemetry);
+    }
 
-
+    @Override
+    public void stop() {
+        Superstructure.vision.stop();
     }
 }
