@@ -23,6 +23,7 @@ public class redTeleop extends OpMode {
         follower = Constants.create(hardwareMap);
         Superstructure.init(hardwareMap);
         Superstructure.vision.setPipeline(0);   // kırmızı
+        follower.setPose(new Pose(0, 0, 0));
         Superstructure.reset();
     }
 
@@ -31,15 +32,15 @@ public class redTeleop extends OpMode {
         Superstructure.read();
 
         DrivePowers powers = ManualDrive.fieldCentric(
-                gamepad1.left_stick_y,
-                gamepad1.left_stick_x,
+                -gamepad1.left_stick_y,
+                -gamepad1.left_stick_x,
                 -gamepad1.right_stick_x,
                 follower.pose().heading()
         );
         ManualDrive.driveOrHold(follower, powers);
         follower.update();
 
-        Pose robotPose = follower.pose();
+        Pose robotPose = follower.pose(); // returns a Pose object
 
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
@@ -53,7 +54,6 @@ public class redTeleop extends OpMode {
             Superstructure.stopSystem();
         }
         Superstructure.updateLight();
-
         Superstructure.periodic();
         Superstructure.write();
 

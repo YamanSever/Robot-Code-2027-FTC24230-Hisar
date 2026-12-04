@@ -111,15 +111,15 @@ public class Superstructure {
         boolean locked = vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG);
 
         if (isShooting && locked && flywheel.IsAtSetpoint() && gate.isOpen()) {
-            light.setColor(Light.Color.GREEN);          // her şey hazır
+            light.setColor(Light.Color.GREEN); // her şey hazır
         } else if (isShooting && locked) {
-            light.blink(Light.Color.GREEN, 4);          // hedefe kilitlendi
+            light.blink(Light.Color.GREEN, 4); // hedefe kilitlendi
         } else if (isShooting) {
-            light.setColor(Light.Color.BLUE);           // hedef arıyor
+            light.setColor(Light.Color.BLUE); // hedef arıyor
         } else if (isIntaking) {
-            light.setColor(Light.Color.VIOLET);         // intake
+            light.setColor(Light.Color.VIOLET); // intake
         } else {
-            light.setColor(Light.Color.YELLOW);         // genel mod
+            light.setColor(Light.Color.YELLOW); // genel mod
         }
     }
 
