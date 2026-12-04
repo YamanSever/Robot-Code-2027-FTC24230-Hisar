@@ -4,8 +4,11 @@ import com.arcrobotics.ftclib.controller.PIDController;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.lib.Debouncer;
 import org.firstinspires.ftc.teamcode.lib.Util;
+import org.firstinspires.ftc.teamcode.lib.math.InterpolatingDouble;
 import org.firstinspires.ftc.teamcode.subsystems.feeder.Feeder;
+import org.firstinspires.ftc.teamcode.subsystems.flywheel.Constant;
 import org.firstinspires.ftc.teamcode.subsystems.flywheel.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.gate.Gate;
@@ -20,10 +23,20 @@ public class Superstructure {
     public static final Intake intake = new Intake();
     public static final Light light = new Light();
     public static final Vision vision = new Vision();
-    public static double RPM = 1900.0;
+    public static double RPM = 1750.0;
     private static boolean isShooting = false;
     public static boolean flywheelIdleMode = true;
     public static double flywheelIdleRPM = 1500.0;
+    public static double aimTurn = 0.0;
+    public static boolean aiming = false;
+    private static boolean isIntaking = false;
+    public static double LOCK_TOLERANCE_DEG = 2.5;
+    public static double AIM_KP = 0.02;
+    public static double AIM_KS = 0.05;
+    public static double AIM_MAX_TURN = 0.5;
+    public static double AIM_STOP_TOL_DEG = 1.0;
+    public static Debouncer readyDebouncer = new Debouncer(0.2);
+    public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
 
     public static void init(HardwareMap hardwareMap) {
         flywheel.init(hardwareMap);
@@ -76,24 +89,22 @@ public class Superstructure {
         flywheelIdleMode = true;
         isShooting = false;
         isIntaking = false;
+        aiming = false;
+        aimTurn = 0.0;
+        readyDebouncer.reset();
     }
-
-    public static double aimTurn = 0.0;
-    public static boolean aiming = false;
 
     public static void setShootSystem(){
         isShooting = true;
         gate.open();
-        flywheel.setSetpointRPM(RPM);
-        // Limelight ile hedefe ortala
+        flywheel.setSetpointRPM(Constant.ShootingParams.kRPMMap.getInterpolated(new InterpolatingDouble(Superstructure.vision.ty)).value);
         aiming = vision.tv;
         aimTurn = getAimTurn();
 
         if(flywheel.IsAtSetpoint() && gate.isOpen() && isLocked()){
-            feeder.setFeederMotor(0.8);
-            intake.setIntakeMotor(0.8);
+            feeder.setFeederMotor(0.75);
+            intake.setIntakeMotor(0.65);
         }
-
         isIntaking = false;
     }
 
@@ -115,13 +126,6 @@ public class Superstructure {
         aimTurn = 0.0;
     }
 
-    private static boolean isIntaking = false;
-    public static double LOCK_TOLERANCE_DEG = 2.5;
-
-    public static boolean isLocked() {
-        return vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG);
-    }
-
     public static void updateLight() {
         boolean locked = isLocked();
 
@@ -138,14 +142,6 @@ public class Superstructure {
         }
     }
 
-    // ---- Limelight ile şasi hizalama ----
-    public static double AIM_KP = 0.02;
-    public static double AIM_KS = 0.05;
-    public static double AIM_MAX_TURN = 0.5;
-    public static double AIM_STOP_TOL_DEG = 1.0;
-    public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
-
-    /** Şasi için dönüş gücü. Hedef yoksa 0. */
     public static double getAimTurn() {
         if (!vision.tv) {
             visionpid.reset();
@@ -158,5 +154,9 @@ public class Superstructure {
         double turn = visionpid.calculate(vision.tx, 0.0);   // = -kP * tx
         turn += -AIM_KS * Math.signum(vision.tx);
         return Math.max(-AIM_MAX_TURN, Math.min(AIM_MAX_TURN, turn));
+    }
+
+    public static boolean isLocked() {
+        return readyDebouncer.calculate(vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG));
     }
 }

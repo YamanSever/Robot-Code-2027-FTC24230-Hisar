@@ -16,7 +16,9 @@ import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
 public class redTeleop extends OpMode {
     private TelemetryManager panels;
     private Follower follower;
-
+    private static final double driveSpeed = 0.8;
+    private static final double turnSpeed = 0.6;
+    private double headingOffset = 0;
     @Override
     public void init() {
         panels = PanelsTelemetry.INSTANCE.getTelemetry();
@@ -33,6 +35,9 @@ public class redTeleop extends OpMode {
     @Override
     public void loop() {
         Superstructure.read();
+        if (gamepad1.options){
+            headingOffset=follower.pose().heading();
+        }
 
         if(gamepad1.right_bumper){
             Superstructure.setShootSystem();
@@ -42,14 +47,15 @@ public class redTeleop extends OpMode {
             Superstructure.stopSystem();
         }
 
-        double turn = Superstructure.aiming ? Superstructure.aimTurn : -gamepad1.right_stick_x;
+        double turn = Superstructure.aiming ? Superstructure.aimTurn : -(gamepad1.right_stick_x * turnSpeed);
 
         DrivePowers powers = ManualDrive.fieldCentric(
-                -gamepad1.left_stick_y,
-                -gamepad1.left_stick_x,
+                -gamepad1.left_stick_y * driveSpeed,
+                -gamepad1.left_stick_x * driveSpeed,
                 turn,
-                follower.pose().heading()
+                follower.pose().heading()-headingOffset
         );
+
         ManualDrive.driveOrHold(follower, powers);
         follower.update();
 
@@ -57,6 +63,11 @@ public class redTeleop extends OpMode {
         Superstructure.periodic();
         Superstructure.write();
 
+        panels.debug("tv", Superstructure.vision.tv);
+        panels.debug("tx", Superstructure.vision.tx);
+        panels.debug("aimTurn", Superstructure.aimTurn);
+        panels.debug("locked", Superstructure.isLocked());
+        panels.debug("RPM", Superstructure.flywheel.getShooterRPM());
         panels.update(telemetry);
     }
 
