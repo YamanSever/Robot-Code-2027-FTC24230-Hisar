@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.arcrobotics.ftclib.controller.PIDController;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -23,7 +24,6 @@ public class Superstructure {
     private static boolean isShooting = false;
     public static boolean flywheelIdleMode = true;
     public static double flywheelIdleRPM = 1500.0;
-
 
     public static void init(HardwareMap hardwareMap) {
         flywheel.init(hardwareMap);
@@ -75,23 +75,32 @@ public class Superstructure {
         vision.reset();
         flywheelIdleMode = true;
         isShooting = false;
+        isIntaking = false;
     }
+
+    public static double aimTurn = 0.0;
+    public static boolean aiming = false;
 
     public static void setShootSystem(){
         isShooting = true;
         gate.open();
         flywheel.setSetpointRPM(RPM);
-        if(flywheel.IsAtSetpoint()){
-            if(gate.isOpen()){
-                feeder.setFeederMotor(0.8);
-                intake.setIntakeMotor(0.8);
-            }
+        // Limelight ile hedefe ortala
+        aiming = vision.tv;
+        aimTurn = getAimTurn();
+
+        if(flywheel.IsAtSetpoint() && gate.isOpen() && isLocked()){
+            feeder.setFeederMotor(0.8);
+            intake.setIntakeMotor(0.8);
         }
+
         isIntaking = false;
     }
 
     public static void startIntake(){
         isIntaking = true;
+        aiming = false;
+        aimTurn = 0.0;
         intake.setIntakeMotor(0.9);
         feeder.setFeederMotor(0.9);
     }
@@ -102,13 +111,19 @@ public class Superstructure {
         feeder.setFeederMotor(0.0);
         intake.setIntakeMotor(0.0);
         isIntaking = false;
+        aiming = false;
+        aimTurn = 0.0;
     }
 
     private static boolean isIntaking = false;
     public static double LOCK_TOLERANCE_DEG = 2.5;
 
+    public static boolean isLocked() {
+        return vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG);
+    }
+
     public static void updateLight() {
-        boolean locked = vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG);
+        boolean locked = isLocked();
 
         if (isShooting && locked && flywheel.IsAtSetpoint() && gate.isOpen()) {
             light.setColor(Light.Color.GREEN); // her şey hazır
@@ -123,9 +138,25 @@ public class Superstructure {
         }
     }
 
-    /** Init aşamasında (Start'tan önce) çağrılır. */
-    public static void initLight() {
-        light.setColor(Light.Color.RED);
-        light.write();
+    // ---- Limelight ile şasi hizalama ----
+    public static double AIM_KP = 0.02;
+    public static double AIM_KS = 0.05;
+    public static double AIM_MAX_TURN = 0.5;
+    public static double AIM_STOP_TOL_DEG = 1.0;
+    public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
+
+    /** Şasi için dönüş gücü. Hedef yoksa 0. */
+    public static double getAimTurn() {
+        if (!vision.tv) {
+            visionpid.reset();
+            return 0.0;
+        }
+        if (Util.epsilonEquals(vision.tx, 0.0, AIM_STOP_TOL_DEG)) {
+            return 0.0;
+        }
+        visionpid.setPID(AIM_KP, 0, 0);
+        double turn = visionpid.calculate(vision.tx, 0.0);   // = -kP * tx
+        turn += -AIM_KS * Math.signum(vision.tx);
+        return Math.max(-AIM_MAX_TURN, Math.min(AIM_MAX_TURN, turn));
     }
 }
