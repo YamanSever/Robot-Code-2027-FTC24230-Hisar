@@ -112,8 +112,8 @@ public class Superstructure {
         boolean lockOk = manualMode || isLocked();
 
         if(flywheel.IsAtSetpoint() && gate.isOpen() && lockOk){
-            feeder.setFeederMotor(0.75);
-            intake.setIntakeMotor(0.65);
+            feeder.setFeederMotor(0.7);
+            intake.setIntakeMotor(0.55);
         }
 
         isIntaking = false;

@@ -67,8 +67,7 @@ public class redPreloaderAuto extends LinearOpMode {
             switch (state) {
                 case DRIVE_TO_SHOOT:
                     Superstructure.stopSystem();   // sürerken sistem kapalı (flywheel idle'da döner)
-                    if (stateTimer.seconds() > 0.2
-                            && follower.distanceToEndpoint() < ARRIVE_TOL_IN) {
+                    if (stateTimer.seconds() > 0.2 && follower.distanceToEndpoint() < ARRIVE_TOL_IN) {
                         Scheduler.reset();         // yol komutunu bitir, dönüşü Limelight'a bırak
                         feedStarted = false;
                         state = State.SHOOTING;
@@ -85,9 +84,7 @@ public class redPreloaderAuto extends LinearOpMode {
                     ManualDrive.driveOrHold(follower, powers);
 
                     // Feeder ilk kez çalıştığında 4 top sayacını başlat
-                    boolean feeding = Superstructure.isLocked()
-                            && Superstructure.flywheel.IsAtSetpoint()
-                            && Superstructure.gate.isOpen();
+                    boolean feeding = Superstructure.isLocked() && Superstructure.flywheel.IsAtSetpoint() && Superstructure.gate.isOpen();
                     if (feeding && !feedStarted) {
                         feedStarted = true;
                         feedTimer.reset();
@@ -107,8 +104,7 @@ public class redPreloaderAuto extends LinearOpMode {
 
                 case DRIVE_TO_PARK:
                     Superstructure.stopSystem();
-                    if (stateTimer.seconds() > 0.2
-                            && follower.distanceToEndpoint() < ARRIVE_TOL_IN) {
+                    if (stateTimer.seconds() > 0.2  && follower.distanceToEndpoint() < ARRIVE_TOL_IN) {
                         state = State.DONE;
                     }
                     break;
