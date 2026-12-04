@@ -8,7 +8,6 @@ import org.firstinspires.ftc.teamcode.wrappers.WSubsystem;
 
 public class Light extends WSubsystem {
 
-    /** goBILDA chart değerleri (SDK varsayılan 600–2400 µs aralığına göre). */
     public enum Color {
         OFF(0.0),
         RED(0.277),
@@ -28,9 +27,8 @@ public class Light extends WSubsystem {
 
     private Servo light;
     private final ElapsedTime blinkTimer = new ElapsedTime();
-
     private Color color = Color.OFF;
-    private double blinkHz = 0.0;          // 0 = sabit yanar
+    private double blinkHz = 0.0;
     private double lastPos = Double.NaN;
 
     @Override
@@ -38,24 +36,19 @@ public class Light extends WSubsystem {
         light = hardwareMap.get(Servo.class, "indicatorLight");
     }
 
-    /** Sabit renk. */
     public void setColor(Color c) {
         color = c;
         blinkHz = 0.0;
     }
 
-    /** Yanıp sönen renk (ör. 2 Hz). */
     public void blink(Color c, double hz) {
         if (c != color || hz != blinkHz) blinkTimer.reset();
         color = c;
         blinkHz = hz;
     }
 
-    public void off() { setColor(Color.OFF); }
-
-    public Color getColor() { return color; }
-
     @Override public void read() { }
+
     @Override public void periodic() { }
 
     @Override
@@ -72,9 +65,9 @@ public class Light extends WSubsystem {
         }
     }
 
+
     @Override
     public void reset() {
-        off();
         lastPos = Double.NaN;
     }
 }

@@ -9,8 +9,11 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.lib.TimeDelayedBoolean;
+import org.firstinspires.ftc.teamcode.lib.Toggle;
 import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
 import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.light.Light;
 
 @TeleOp(name = "blueTeleop")
 public class blueTeleop extends OpMode {
@@ -19,6 +22,10 @@ public class blueTeleop extends OpMode {
     private static final double driveSpeed = 0.8;
     private static final double turnSpeed = 0.6;
     private double headingOffset = 0;
+    public TimeDelayedBoolean manualModeTimer = new TimeDelayedBoolean();
+    public Toggle manualModeTrigger = new Toggle(false);
+
+    public Toggle intakeArmTrigger = new Toggle(false);
 
     @Override
     public void init() {
@@ -31,12 +38,18 @@ public class blueTeleop extends OpMode {
         follower.setPose(new Pose(0, 0, 0));
 
         Superstructure.reset();
+        Superstructure.initLight(Light.Color.BLUE);
+    }
+
+    @Override
+    public void init_loop() {
+        Superstructure.initLight(Light.Color.BLUE);
     }
 
     @Override
     public void loop() {
         Superstructure.read();
-        if (gamepad1.options){
+        if (gamepad1.options || gamepad1.start){
             headingOffset=follower.pose().heading();
         }
 
@@ -44,8 +57,26 @@ public class blueTeleop extends OpMode {
             Superstructure.setShootSystem();
         }else if(gamepad1.left_bumper){
             Superstructure.startIntake();
+        }else if(gamepad1.triangle){
+            Superstructure.reverseIntake();
         }else {
             Superstructure.stopSystem();
+        }
+
+        manualModeTrigger.update(manualModeTimer.update(gamepad1.cross,2));
+
+        if(manualModeTrigger.getState()){
+            Superstructure.manualMode = true;
+        }else{
+            Superstructure.manualMode = false;
+        }
+
+        intakeArmTrigger.update(gamepad1.left_trigger > 0.5);
+
+        if(intakeArmTrigger.getState()){
+            Superstructure.intake.armDown();
+        }else{
+            Superstructure.intake.armUp();
         }
 
         double turn = Superstructure.aiming ? Superstructure.aimTurn : -(gamepad1.right_stick_x * turnSpeed);
@@ -64,6 +95,11 @@ public class blueTeleop extends OpMode {
         Superstructure.periodic();
         Superstructure.write();
 
+        panels.debug("tv", Superstructure.vision.tv);
+        panels.debug("tx", Superstructure.vision.tx);
+        panels.debug("aimTurn", Superstructure.aimTurn);
+        panels.debug("locked", Superstructure.isLocked());
+        panels.debug("RPM", Superstructure.flywheel.getShooterRPM());
         panels.update(telemetry);
     }
 

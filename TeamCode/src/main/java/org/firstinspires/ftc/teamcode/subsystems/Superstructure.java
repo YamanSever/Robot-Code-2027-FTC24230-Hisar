@@ -30,12 +30,13 @@ public class Superstructure {
     public static double aimTurn = 0.0;
     public static boolean aiming = false;
     private static boolean isIntaking = false;
-    public static double LOCK_TOLERANCE_DEG = 2.5;
     public static double AIM_KP = 0.02;
     public static double AIM_KS = 0.05;
     public static double AIM_MAX_TURN = 0.5;
-    public static double AIM_STOP_TOL_DEG = 1.0;
+    public static double AIM_STOP_TOL_DEG = 2.5;
     public static Debouncer readyDebouncer = new Debouncer(0.2);
+    public static boolean manualMode = false;
+    private static boolean isReversing = false;
     public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
 
     public static void init(HardwareMap hardwareMap) {
@@ -88,6 +89,7 @@ public class Superstructure {
         vision.reset();
         flywheelIdleMode = true;
         isShooting = false;
+        isReversing = false;
         isIntaking = false;
         aiming = false;
         aimTurn = 0.0;
@@ -97,49 +99,25 @@ public class Superstructure {
     public static void setShootSystem(){
         isShooting = true;
         gate.open();
-        flywheel.setSetpointRPM(Constant.ShootingParams.kRPMMap.getInterpolated(new InterpolatingDouble(Superstructure.vision.ty)).value);
+
+        if(!manualMode){
+            flywheel.setSetpointRPM(Constant.ShootingParams.kRPMMap.getInterpolated(new InterpolatingDouble(Superstructure.vision.ty)).value);
+        }else {
+            flywheel.setSetpointRPM(RPM);
+        }
+
         aiming = vision.tv;
         aimTurn = getAimTurn();
 
-        if(flywheel.IsAtSetpoint() && gate.isOpen() && isLocked()){
+        boolean lockOk = manualMode || isLocked();
+
+        if(flywheel.IsAtSetpoint() && gate.isOpen() && lockOk){
             feeder.setFeederMotor(0.75);
             intake.setIntakeMotor(0.65);
         }
+
         isIntaking = false;
-    }
-
-    public static void startIntake(){
-        isIntaking = true;
-        aiming = false;
-        aimTurn = 0.0;
-        intake.setIntakeMotor(0.9);
-        feeder.setFeederMotor(0.9);
-    }
-
-    public static void stopSystem(){
-        gate.close();
-        isShooting = false;
-        feeder.setFeederMotor(0.0);
-        intake.setIntakeMotor(0.0);
-        isIntaking = false;
-        aiming = false;
-        aimTurn = 0.0;
-    }
-
-    public static void updateLight() {
-        boolean locked = isLocked();
-
-        if (isShooting && locked && flywheel.IsAtSetpoint() && gate.isOpen()) {
-            light.setColor(Light.Color.GREEN); // her şey hazır
-        } else if (isShooting && locked) {
-            light.blink(Light.Color.GREEN, 4); // hedefe kilitlendi
-        } else if (isShooting) {
-            light.setColor(Light.Color.BLUE); // hedef arıyor
-        } else if (isIntaking) {
-            light.setColor(Light.Color.VIOLET); // intake
-        } else {
-            light.setColor(Light.Color.YELLOW); // genel mod
-        }
+        isReversing = false;
     }
 
     public static double getAimTurn() {
@@ -157,6 +135,59 @@ public class Superstructure {
     }
 
     public static boolean isLocked() {
-        return readyDebouncer.calculate(vision.tv && Util.epsilonEquals(vision.tx, 0.0, LOCK_TOLERANCE_DEG));
+        return readyDebouncer.calculate(vision.tv && Util.epsilonEquals(vision.tx, 0.0, AIM_STOP_TOL_DEG));
     }
+
+    public static void startIntake(){
+        isIntaking = true;
+        aiming = false;
+        isReversing = false;
+        aimTurn = 0.0;
+        intake.setIntakeMotor(0.9);
+        feeder.setFeederMotor(0.9);
+    }
+
+    public static void reverseIntake(){
+        isReversing = true;
+        isIntaking = false;
+        aiming = false;
+        aimTurn = 0.0;
+        intake.setIntakeMotor(-0.9);
+        feeder.setFeederMotor(-0.9);
+    }
+
+    public static void stopSystem(){
+        gate.close();
+        isReversing = false;
+        isShooting = false;
+        feeder.setFeederMotor(0.0);
+        intake.setIntakeMotor(0.0);
+        isIntaking = false;
+        aiming = false;
+        aimTurn = 0.0;
+    }
+
+    public static void updateLight() {
+        boolean locked = isLocked();
+
+        if (isReversing) {
+            light.setColor(Light.Color.ORANGE);
+        } else if (isShooting && locked && flywheel.IsAtSetpoint() && gate.isOpen()) {
+            light.setColor(Light.Color.GREEN);
+        } else if (isShooting && locked) {
+            light.blink(Light.Color.GREEN, 4);
+        } else if (isShooting) {
+            light.setColor(Light.Color.BLUE);
+        } else if (isIntaking) {
+            light.setColor(Light.Color.VIOLET);
+        } else {
+            light.setColor(Light.Color.YELLOW);
+        }
+    }
+
+    public static void initLight(Light.Color allianceColor) {
+        light.setColor(allianceColor);
+        light.write();
+    }
+
 }
