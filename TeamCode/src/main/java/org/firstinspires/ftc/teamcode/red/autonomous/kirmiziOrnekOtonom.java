@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.red.autonomous;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import org.firstinspires.ftc.teamcode.auto.OtonomTemel;
+import org.firstinspires.ftc.teamcode.lib.OtonomTemel;
 
 @Autonomous(name = "kirmiziOrnekOtonom", group = "Autonomous")
 public class kirmiziOrnekOtonom extends OtonomTemel {

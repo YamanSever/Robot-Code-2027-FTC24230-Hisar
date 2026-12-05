@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.auto;
+package org.firstinspires.ftc.teamcode.lib;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.drivetrain.DrivePowers;
