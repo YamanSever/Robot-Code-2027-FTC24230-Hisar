@@ -43,12 +43,13 @@ public class Flywheel extends WSubsystem {
         VelocityController = new WVelocityGroup(encoder,masterShooterMotor,slaveShooterMotor)
                 .setVoltageSupplier(vs::getVoltage)
                 .setVoltage(0)
+                .setVoltageReadInterval(0.05) // atış sırasındaki voltaj düşüşünü hızlı takip et (önce 0.25 s)
                 .setPIDController(new PIDController(0.03,0.0,0.0))
                 .setFeedforwardSimple(0.0004,0.006,0.0);
     }
 
     public boolean IsAtSetpoint(){
-        return Util.epsilonEquals(getShooterRPM(),VelocityController.getTargetVelocity(),100);
+        return Util.epsilonEquals(getShooterRPM(),VelocityController.getTargetVelocity(),75.0);
     }
     public void setSetpointRPM(double rpm){
         VelocityController.setTargetVelocity(rpm);

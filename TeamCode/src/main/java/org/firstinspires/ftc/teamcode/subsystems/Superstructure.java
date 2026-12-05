@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.arcrobotics.ftclib.controller.PIDController;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.lib.Debouncer;
 import org.firstinspires.ftc.teamcode.lib.Util;
@@ -38,6 +39,10 @@ public class Superstructure {
     public static boolean manualMode = false;
     private static boolean isReversing = false;
     public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
+    // Atış başında topu flywheel'den ayırmak için feeder kısa süre geri döner.
+    public static double PRE_REVERSE_SEC = 0.10;
+    public static double PRE_REVERSE_POWER = -0.4;
+    private static final ElapsedTime shootTimer = new ElapsedTime();
 
     public static void init(HardwareMap hardwareMap) {
         flywheel.init(hardwareMap);
@@ -97,6 +102,9 @@ public class Superstructure {
     }
 
     public static void setShootSystem(){
+        if (!isShooting) {
+            shootTimer.reset(); // tuşa ilk basıldığı an: geri çekme başlar
+        }
         isShooting = true;
         gate.open();
 
@@ -111,9 +119,18 @@ public class Superstructure {
 
         boolean lockOk = manualMode || isLocked();
 
-        if(flywheel.IsAtSetpoint() && gate.isOpen() && lockOk){
+        boolean ready = flywheel.IsAtSetpoint() && gate.isOpen() && lockOk;
+
+        if (shootTimer.seconds() < PRE_REVERSE_SEC) {
+            // Kısa geri çekme (kapak açılırken / flywheel hızlanırken, süre kaybı yok)
+            feeder.setFeederMotor(PRE_REVERSE_POWER);
+            intake.setIntakeMotor(0.0);
+        } else if (ready) {
             feeder.setFeederMotor(0.7);
             intake.setIntakeMotor(0.55);
+        } else {
+            feeder.setFeederMotor(0.0);
+            intake.setIntakeMotor(0.0);
         }
 
         isIntaking = false;
