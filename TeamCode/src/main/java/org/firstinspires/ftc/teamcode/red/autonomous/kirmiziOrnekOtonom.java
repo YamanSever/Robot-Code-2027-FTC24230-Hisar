@@ -1,14 +1,10 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.red.autonomous;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.auto.OtonomTemel;
 
-/**
- * ÖRNEK OTONOM (KIRMIZI)
- * Mesafeler örnektir: sahada test edip kendi değerlerinizi yazın.
- */
 @Autonomous(name = "kirmiziOrnekOtonom", group = "Autonomous")
 public class kirmiziOrnekOtonom extends OtonomTemel {
 
@@ -27,14 +23,26 @@ public class kirmiziOrnekOtonom extends OtonomTemel {
         ileriGit(3);
         atisYap();
         konumaGit(25,48,180);
+        kolIndir();
         intakeBaslat();
-        bekle(2);
+        ileriGit(8.5);
+        bekle(1.5);
+        geriGit(8.5);
         intakeDurdur();
-//        kolIndir();
-//        ileriGit(3);
+        kolKaldir();
         konumaGit(40,125,300);
         atisYap();
+        konumaGit(47,116,90);
+        kolIndir();
+        intakeBaslat();
+        ileriGit(10);
+        bekle(1.5);
+        geriGit(10);
+        intakeDurdur();
+        kolKaldir();
+        konumaGit(62,125,270);
+        bekle(1);
+        atisYap();
         konumaGit(11,122,0);
-
     }
 }

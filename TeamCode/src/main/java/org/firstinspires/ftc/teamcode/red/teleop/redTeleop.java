@@ -25,7 +25,7 @@ public class redTeleop extends OpMode {
     public TimeDelayedBoolean manualModeTimer = new TimeDelayedBoolean();
     public Toggle manualModeTrigger = new Toggle(false);
 
-    public Toggle intakeArmTrigger =new Toggle(false);
+    //public Toggle intakeArmTrigger =new Toggle(false);
 
     @Override
     public void init() {
@@ -71,13 +71,13 @@ public class redTeleop extends OpMode {
             Superstructure.manualMode = false;
         }
 
-        intakeArmTrigger.update(gamepad1.left_trigger > 0.5);
-
-        if(intakeArmTrigger.getState()){
-            Superstructure.intake.armDown();
-        }else{
-            Superstructure.intake.armUp();
-        }
+//        intakeArmTrigger.update(gamepad1.left_trigger > 0.5);
+//
+//        if(intakeArmTrigger.getState()){
+//            Superstructure.intake.armDown();
+//        }else{
+//            Superstructure.intake.armUp();
+//        }
 
         double turn = Superstructure.aiming ? Superstructure.aimTurn : -(gamepad1.right_stick_x * turnSpeed);
 

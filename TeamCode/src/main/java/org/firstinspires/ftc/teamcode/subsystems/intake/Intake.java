@@ -17,8 +17,8 @@ public class Intake extends WSubsystem {
     ServoImplEx intakeRServo;
 
     private static final double TOTAL_RANGE_DEG = 300.0;
-    public static double ARM_UP_DEG   = 72.0;
-    public static double ARM_DOWN_DEG = 216.0;
+    public static double ARM_UP_DEG   = 76.0;
+    public static double ARM_DOWN_DEG = 214.0;
     private double armTargetDeg = ARM_UP_DEG;
 
     @Override
