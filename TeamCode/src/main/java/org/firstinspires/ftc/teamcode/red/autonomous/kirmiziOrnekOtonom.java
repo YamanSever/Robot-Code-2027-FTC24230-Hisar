@@ -32,7 +32,7 @@ public class kirmiziOrnekOtonom extends OtonomTemel {
         kolKaldir();
         konumaGit(40,125,300);
         atisYap();
-        konumaGit(47,116,90);
+        konumaGit(48,116,90);
         kolIndir();
         intakeBaslat();
         ileriGit(10);
@@ -40,7 +40,7 @@ public class kirmiziOrnekOtonom extends OtonomTemel {
         geriGit(10);
         intakeDurdur();
         kolKaldir();
-        konumaGit(62,125,270);
+        konumaGit(48,125,300);
         bekle(1);
         atisYap();
         konumaGit(11,122,0);
