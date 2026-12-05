@@ -17,8 +17,8 @@ public class Intake extends WSubsystem {
     ServoImplEx intakeRServo;
 
     private static final double TOTAL_RANGE_DEG = 300.0;
-    public static double ARM_UP_DEG   = 76.0;
-    public static double ARM_DOWN_DEG = 214.0;
+    public static double ARM_UP_DEG   = 88.0;
+    public static double ARM_DOWN_DEG = 222.0;
     private double armTargetDeg = ARM_UP_DEG;
 
     @Override
@@ -43,6 +43,16 @@ public class Intake extends WSubsystem {
 
     public void armUp()   { setArmAngle(ARM_UP_DEG); }
     public void armDown() { setArmAngle(ARM_DOWN_DEG); }
+
+    /** Kollar aşağıda mı? (servoya verilen hedefe göre; servoda konum geri bildirimi yok) */
+    public boolean isArmDown() {
+        return armTargetDeg > (ARM_UP_DEG + ARM_DOWN_DEG) / 2.0;
+    }
+
+    /** Kollar yukarıdaysa indirir, aşağıdaysa kaldırır. */
+    public void toggleArm() {
+        if (isArmDown()) armUp(); else armDown();
+    }
 
     public void setArmAngle(double deg) {
         armTargetDeg = Math.max(0.0, Math.min(TOTAL_RANGE_DEG, deg));

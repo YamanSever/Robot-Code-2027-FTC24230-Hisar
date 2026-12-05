@@ -26,6 +26,7 @@ public class redTeleop extends OpMode {
     public Toggle manualModeTrigger = new Toggle(false);
 
     //public Toggle intakeArmTrigger =new Toggle(false);
+    private boolean lastArmCombo = false;
 
     @Override
     public void init() {
@@ -70,6 +71,13 @@ public class redTeleop extends OpMode {
         }else{
             Superstructure.manualMode = false;
         }
+
+        // D-pad aşağı + sol birlikte: intake kolları yukarıdaysa iner, aşağıdaysa kalkar
+        boolean armCombo = gamepad1.dpad_down && gamepad1.dpad_left;
+        if (armCombo && !lastArmCombo) {
+            Superstructure.intake.toggleArm();
+        }
+        lastArmCombo = armCombo;
 
 //        intakeArmTrigger.update(gamepad1.left_trigger > 0.5);
 //

@@ -24,10 +24,10 @@ public class Superstructure {
     public static final Intake intake = new Intake();
     public static final Light light = new Light();
     public static final Vision vision = new Vision();
-    public static double RPM = 1750.0;
+    public static double RPM = 1700.0;
     private static boolean isShooting = false;
     public static boolean flywheelIdleMode = true;
-    public static double flywheelIdleRPM = 1500.0;
+    public static double flywheelIdleRPM = 1700.0;
     public static double aimTurn = 0.0;
     public static boolean aiming = false;
     private static boolean isIntaking = false;
@@ -39,10 +39,21 @@ public class Superstructure {
     public static boolean manualMode = false;
     private static boolean isReversing = false;
     public static PIDController visionpid = new PIDController(AIM_KP, 0, 0);
-    // Atış başında topu flywheel'den ayırmak için feeder kısa süre geri döner.
-    public static double PRE_REVERSE_SEC = 0.10;
+    // Atış sırası (R1):
+    //  1) Feeder PRE_REVERSE_SEC kadar geri döner (top flywheel'den ayrılır), kapı kapalı.
+    //  2) Flywheel hıza ulaşıp hedefe kilitlenince feeder kapı kapalıyken PRESS_SEC çalışır
+    //     (toplar kapıya yaslanır).
+    //  3) Sonra kapı açılır; flywheel hazır oldukça feeder + intake besler.
+    public static double PRE_REVERSE_SEC = 0.0;     // 0 = geri çekme kapalı (açmak için örn. 0.2)
     public static double PRE_REVERSE_POWER = -0.4;
+    public static double PRESS_SEC = 0.3;
+    public static double PRESS_FEEDER_POWER = 0.7;
+    public static double FEED_FEEDER_POWER = 0.7;
+    public static double FEED_INTAKE_POWER = 0.55;
     private static final ElapsedTime shootTimer = new ElapsedTime();
+    private static final ElapsedTime pressTimer = new ElapsedTime();
+    private static boolean pressStarted = false;
+    private static boolean gateReleased = false;
 
     public static void init(HardwareMap hardwareMap) {
         flywheel.init(hardwareMap);
@@ -98,15 +109,18 @@ public class Superstructure {
         isIntaking = false;
         aiming = false;
         aimTurn = 0.0;
+        pressStarted = false;
+        gateReleased = false;
         readyDebouncer.reset();
     }
 
     public static void setShootSystem(){
         if (!isShooting) {
             shootTimer.reset(); // tuşa ilk basıldığı an: geri çekme başlar
+            pressStarted = false;
+            gateReleased = false;
         }
         isShooting = true;
-        gate.open();
 
         if(!manualMode){
             flywheel.setSetpointRPM(Constant.ShootingParams.kRPMMap.getInterpolated(new InterpolatingDouble(Superstructure.vision.ty)).value);
@@ -119,18 +133,42 @@ public class Superstructure {
 
         boolean lockOk = manualMode || isLocked();
 
-        boolean ready = flywheel.IsAtSetpoint() && gate.isOpen() && lockOk;
+        boolean ready = flywheel.IsAtSetpoint() && lockOk;
 
         if (shootTimer.seconds() < PRE_REVERSE_SEC) {
-            // Kısa geri çekme (kapak açılırken / flywheel hızlanırken, süre kaybı yok)
+            // 1) Kısa geri çekme, kapı kapalı
+            gate.close();
             feeder.setFeederMotor(PRE_REVERSE_POWER);
             intake.setIntakeMotor(0.0);
-        } else if (ready) {
-            feeder.setFeederMotor(0.7);
-            intake.setIntakeMotor(0.55);
-        } else {
-            feeder.setFeederMotor(0.0);
-            intake.setIntakeMotor(0.0);
+        } else if (!gateReleased) {
+            // 2) Flywheel hazır olunca feeder kapı kapalıyken PRESS_SEC çalışır
+            gate.close();
+            if (!pressStarted && ready) {
+                pressStarted = true;
+                pressTimer.reset();
+            }
+            if (pressStarted) {
+                feeder.setFeederMotor(PRESS_FEEDER_POWER);
+                intake.setIntakeMotor(0.0);
+                if (pressTimer.seconds() >= PRESS_SEC) {
+                    gateReleased = true;
+                }
+            } else {
+                feeder.setFeederMotor(0.0);
+                intake.setIntakeMotor(0.0);
+            }
+        }
+
+        if (gateReleased) {
+            // 3) Kapı açık; flywheel hazır oldukça besle
+            gate.open();
+            if (ready) {
+                feeder.setFeederMotor(FEED_FEEDER_POWER);
+                intake.setIntakeMotor(FEED_INTAKE_POWER);
+            } else {
+                feeder.setFeederMotor(0.0);
+                intake.setIntakeMotor(0.0);
+            }
         }
 
         isIntaking = false;
@@ -175,6 +213,8 @@ public class Superstructure {
 
     public static void stopSystem(){
         gate.close();
+        pressStarted = false;
+        gateReleased = false;
         isReversing = false;
         isShooting = false;
         feeder.setFeederMotor(0.0);

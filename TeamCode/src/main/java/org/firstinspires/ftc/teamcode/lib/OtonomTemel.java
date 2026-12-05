@@ -21,11 +21,13 @@ import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
  *   2) baslangicPozu() ve kirmiziIttifak() metotlarını doldur.
  *   3) otonom() metodunun içine adımları sırayla yaz:
  *
- *        ileriGit(24);
- *        ileriGit(24).timeout(2);   // 2 sn içinde varamazsa bırakır, sonraki adıma geçer
+ *        ileriGit(24);              // zaman aşımı yok: hedefe varana kadar bekler
+ *        ileriGit(24, 2);           // 2 sn içinde varamazsa bırakır, sonraki adıma geçer
+ *        ileriGit(24).timeout(2);   // yukarıdakiyle aynı, diğer yazım şekli
+ *        konumaGit(40, 125, 300, 3);
  *        atisYap().timeout(5);
  *        kolIndir();
- *        toplayarakIleriGit(20).timeout(3);
+ *        toplayarakIleriGit(20, 3);
  *
  *        if (!ulastiMi()) { ... }    // son adım zaman aşımına uğradıysa ne yapılacağı
  *
@@ -38,9 +40,12 @@ import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
  */
 public abstract class OtonomTemel extends LinearOpMode {
 
-    // ---------------- Varsayılan zaman aşımları (.timeout() yazılmazsa) ----------------
-    public static double SURUS_ZAMAN_ASIMI_SN = 4.0;
-    public static double DONUS_ZAMAN_ASIMI_SN = 2.0;
+    // ---------------- Varsayılan zaman aşımları (süre verilmezse) ----------------
+    /** Zaman aşımı yok: adım bitene (hedefe varana) kadar beklenir. */
+    public static final double ZAMAN_ASIMI_YOK = Double.POSITIVE_INFINITY;
+    /** Hareket adımları (git, kay, dön): süre verilmezse zaman aşımı kullanılmaz. */
+    public static double SURUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
+    public static double DONUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
     public static double ATIS_ZAMAN_ASIMI_SN = 7.0;
 
     // ---------------- Diğer ayarlar (robotta test ederek değiştirin) ----------------
@@ -231,6 +236,20 @@ public abstract class OtonomTemel extends LinearOpMode {
         });
     }
 
+    // ---------------- Zaman aşımı süresi verilen sürümler (isteğe bağlı) ----------------
+    // Son parametre saniye cinsinden zaman aşımıdır. Örnek: ileriGit(24, 2)
+
+    public Adim ileriGit(double inc, double timeoutSn)  { return ileriGit(inc).timeout(timeoutSn); }
+    public Adim geriGit(double inc, double timeoutSn)   { return geriGit(inc).timeout(timeoutSn); }
+    public Adim sagaKay(double inc, double timeoutSn)   { return sagaKay(inc).timeout(timeoutSn); }
+    public Adim solaKay(double inc, double timeoutSn)   { return solaKay(inc).timeout(timeoutSn); }
+    public Adim konumaGit(double x, double y, double derece, double timeoutSn) {
+        return konumaGit(x, y, derece).timeout(timeoutSn);
+    }
+    public Adim solaDon(double derece, double timeoutSn)  { return solaDon(derece).timeout(timeoutSn); }
+    public Adim sagaDon(double derece, double timeoutSn)  { return sagaDon(derece).timeout(timeoutSn); }
+    public Adim aciyaDon(double derece, double timeoutSn) { return aciyaDon(derece).timeout(timeoutSn); }
+
     // =====================================================================
     //                    ATIŞ FONKSİYONLARI
     // =====================================================================
@@ -312,6 +331,11 @@ public abstract class OtonomTemel extends LinearOpMode {
                 return ulasti;
             }
         });
+    }
+
+    /** toplayarakIleriGit() ile aynı, son parametre zaman aşımı (saniye). */
+    public Adim toplayarakIleriGit(double inc, double timeoutSn) {
+        return toplayarakIleriGit(inc).timeout(timeoutSn);
     }
 
     // =====================================================================

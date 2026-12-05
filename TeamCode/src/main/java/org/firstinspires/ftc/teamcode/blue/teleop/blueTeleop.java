@@ -25,7 +25,8 @@ public class blueTeleop extends OpMode {
     public TimeDelayedBoolean manualModeTimer = new TimeDelayedBoolean();
     public Toggle manualModeTrigger = new Toggle(false);
 
-    public Toggle intakeArmTrigger = new Toggle(false);
+    private boolean lastArmTrigger = false;
+    private boolean lastArmCombo = false;
 
     @Override
     public void init() {
@@ -71,13 +72,19 @@ public class blueTeleop extends OpMode {
             Superstructure.manualMode = false;
         }
 
-        intakeArmTrigger.update(gamepad1.left_trigger > 0.5);
-
-        if(intakeArmTrigger.getState()){
-            Superstructure.intake.armDown();
-        }else{
-            Superstructure.intake.armUp();
+        // Sol tetik: kolları aç/kapa (önceki gibi). Her basışta durum değişir.
+        boolean armTrigger = gamepad1.left_trigger > 0.5;
+        if (armTrigger && !lastArmTrigger) {
+            Superstructure.intake.toggleArm();
         }
+        lastArmTrigger = armTrigger;
+
+        // D-pad aşağı + sol birlikte: intake kolları yukarıdaysa iner, aşağıdaysa kalkar
+        boolean armCombo = gamepad1.dpad_down && gamepad1.dpad_left;
+        if (armCombo && !lastArmCombo) {
+            Superstructure.intake.toggleArm();
+        }
+        lastArmCombo = armCombo;
 
         double turn = Superstructure.aiming ? Superstructure.aimTurn : -(gamepad1.right_stick_x * turnSpeed);
 
