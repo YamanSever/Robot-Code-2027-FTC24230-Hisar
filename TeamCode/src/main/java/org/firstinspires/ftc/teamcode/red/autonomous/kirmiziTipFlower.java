@@ -22,14 +22,13 @@ public class kirmiziTipFlower extends OtonomTemel {
     @Override
     protected void otonom() {
         ileriGit(3);
-        atisYap(); // İlk haznedekileri attı
+        atisYap();
         konumaGit(25,48,180);
         kolIndir();
         intakeBaslat();
-        ileriGit(8.5,2);
-        bekle(1.5);
-        geriGit(8.5); // Flowerdan topu aldı
-        bekle(0.5);
+        ileriGit(9).timeout(3);
+        bekle(1.1);
+        geriGit(9); // Flowerdan topu aldı
         intakeDurdur();
         kolKaldir();
     //    konumaGit(32,24,45); // Apriltag kontrolü için
@@ -40,32 +39,25 @@ public class kirmiziTipFlower extends OtonomTemel {
     //    }
     //    else {
             aciyaDon(270);
-            konumaGit(30,48,270);
-            ulastiMi();
-            konumaGit(30,120,270);
-            ulastiMi();
-            konumaGit(40,120,300);
-            ulastiMi();
+            konumaGit(40,120,270);
+            aciyaDon(300);
             atisYap();
      // }
         aciyaDon(90);
         konumaGit(48,118,90);
         kolIndir();
         intakeBaslat();
-        ileriGit(9,2);
-        bekle(1.5);
-        geriGit(10);
+        ileriGit(8.5);
+        bekle(1.2);
+        geriGit(8.5);
         intakeDurdur();
         kolKaldir();
-        konumaGit(40,125,300);
-        bekle(1);
+        konumaGit(40,122,300);
+        bekle(0.25);
         atisYap();
         konumaGit(32,125,90);
         aciyaDon(90);
-        konumaGit(32,60,90);
-        ulastiMi();
-        solaKay(9,4);
-        ulastiMi();
-        ileriGit(5,4);
+        konumaGit(20,73,90);
+        konumaGit(14,92,90);
     }
 }

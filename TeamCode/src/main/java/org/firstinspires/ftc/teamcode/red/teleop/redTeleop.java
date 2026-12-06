@@ -9,6 +9,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.lib.OtonomTemel;
 import org.firstinspires.ftc.teamcode.lib.TimeDelayedBoolean;
 import org.firstinspires.ftc.teamcode.lib.Toggle;
 import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
@@ -35,11 +36,11 @@ public class redTeleop extends OpMode {
         Superstructure.init(hardwareMap);
         Superstructure.vision.setPipeline(0); // kırmızı
 
-        // BURAYA OTONOMDAN GELECEK POSE GİRİLECEK
-        follower.setPose(new Pose(0, 0, 0));
+        follower.setPose(OtonomTemel.sonPoz);
+        follower.update();
 
-        Superstructure.reset();
         Superstructure.initLight(Light.Color.RED);
+        Superstructure.reset();
     }
 
     @Override

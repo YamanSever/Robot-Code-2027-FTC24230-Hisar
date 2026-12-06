@@ -13,37 +13,11 @@ import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
 import org.firstinspires.ftc.teamcode.subsystems.light.Light;
 import org.firstinspires.ftc.teamcode.subsystems.drive.Constants;
 
-/**
- * ÖĞRENCİLER İÇİN OTONOM TEMEL SINIFI
- *
- * Yeni bir otonom yazmak için:
- *   1) Bu sınıftan türeyen bir sınıf oluştur (extends OtonomTemel).
- *   2) baslangicPozu() ve kirmiziIttifak() metotlarını doldur.
- *   3) otonom() metodunun içine adımları sırayla yaz:
- *
- *        ileriGit(24);              // zaman aşımı yok: hedefe varana kadar bekler
- *        ileriGit(24, 2);           // 2 sn içinde varamazsa bırakır, sonraki adıma geçer
- *        ileriGit(24).timeout(2);   // yukarıdakiyle aynı, diğer yazım şekli
- *        konumaGit(40, 125, 300, 3);
- *        atisYap().timeout(5);
- *        kolIndir();
- *        toplayarakIleriGit(20, 3);
- *
- *        if (!ulastiMi()) { ... }    // son adım zaman aşımına uğradıysa ne yapılacağı
- *
- * Adımlar yazıldığı sırayla, biri bitince diğeri çalışır.
- * Birimler: mesafe = inç, açı = derece, süre = saniye.
- *
- * DİKKAT: otonom() içinde adımlar arasına normal Java kodu yazacaksan
- * (if, telemetri, değişken okuma), önce ulastiMi() çağır. Böylece önceki
- * adım bitmiş olur ve robotun güncel durumunu okursun.
- */
 public abstract class OtonomTemel extends LinearOpMode {
 
     // ---------------- Varsayılan zaman aşımları (süre verilmezse) ----------------
     /** Zaman aşımı yok: adım bitene (hedefe varana) kadar beklenir. */
     public static final double ZAMAN_ASIMI_YOK = Double.POSITIVE_INFINITY;
-    /** Hareket adımları (git, kay, dön): süre verilmezse zaman aşımı kullanılmaz. */
     public static double SURUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
     public static double DONUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
     public static double ATIS_ZAMAN_ASIMI_SN = 7.0;
@@ -52,13 +26,13 @@ public abstract class OtonomTemel extends LinearOpMode {
     /** Dönüşte bu kadar dereceye yaklaşınca "tamam" sayılır. */
     public static double DONUS_TOLERANS_DERECE = 3.0;
     /** Besleme başladıktan sonra kaç saniye top atılsın. */
-    public static double ATIS_SURESI_SN = 2.0;
+    public static double ATIS_SURESI_SN = 1.4;
     /** Limelight hedefe kilitlenemezse bu kadar saniye sonra kilitsiz atış yapılır. */
     public static double KILITSIZ_ATIS_SN = 3.0;
     /** Intake kolunun inip kalkması için beklenen süre. */
     public static double KOL_HAREKET_SURESI_SN = 0.4;
 
-    /** Otonom bittiğinde robotun son konumu (TeleOp başlangıcında kullanılabilir). */
+    /** Otonomda robotun son konumu (TeleOp başlangıcında kullanılır). */
     public static Pose sonPoz = new Pose(0, 0, 0);
 
     protected Follower follower;
@@ -121,11 +95,6 @@ public abstract class OtonomTemel extends LinearOpMode {
         sonAdimUlasti = adim.is.calistir(adim.timeoutSn);
     }
 
-    /**
-     * Son adım zamanında bitti mi? Zaman aşımına uğradıysa false.
-     * Örnek:  ileriGit(30).timeout(2);
-     *         if (!ulastiMi()) { geriGit(5); }
-     */
     public boolean ulastiMi() {
         bekleyeniCalistir();
         return sonAdimUlasti;
@@ -138,6 +107,7 @@ public abstract class OtonomTemel extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(baslangicPozu());
         follower.update();
+        sonPoz = baslangicPozu(); // önceki maçtan kalan konumu sil
 
         Superstructure.init(hardwareMap);
         Superstructure.vision.setPipeline(kirmiziIttifak() ? 0 : 1);
@@ -470,6 +440,7 @@ public abstract class OtonomTemel extends LinearOpMode {
     /** Her döngünün sonunda: sürüşü ve mekanizmaları güncelle, telemetri gönder. */
     private void donguSonu() {
         follower.update();
+        sonPoz = follower.pose(); // TeleOp için konumu sürekli kaydet
         Superstructure.updateLight();
         Superstructure.periodic();
         Superstructure.write();
