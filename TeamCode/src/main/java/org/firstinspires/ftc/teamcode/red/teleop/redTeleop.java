@@ -20,8 +20,8 @@ import org.firstinspires.ftc.teamcode.subsystems.light.Light;
 public class redTeleop extends OpMode {
     private TelemetryManager panels;
     private Follower follower;
-    private static final double driveSpeed = 0.8;
-    private static final double turnSpeed = 0.6;
+    private static final double driveSpeed = 0.9;
+    private static final double turnSpeed = 0.67;
     private double headingOffset = 0;
     public TimeDelayedBoolean manualModeTimer = new TimeDelayedBoolean();
     public Toggle manualModeTrigger = new Toggle(false);
@@ -74,7 +74,7 @@ public class redTeleop extends OpMode {
         }
 
         // D-pad aşağı + sol birlikte: intake kolları yukarıdaysa iner, aşağıdaysa kalkar
-        boolean armCombo = gamepad1.dpad_down && gamepad1.dpad_left;
+        boolean armCombo = gamepad1.dpad_down;
         if (armCombo && !lastArmCombo) {
             Superstructure.intake.toggleArm();
         }

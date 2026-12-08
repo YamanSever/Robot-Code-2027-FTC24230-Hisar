@@ -4,10 +4,9 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.lib.OtonomTemel;
-import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
 
-@Autonomous(name = "kirmiziTipFlower", group = "Autonomous")
-public class kirmiziTipFlower extends OtonomTemel {
+@Autonomous(name = "redTipFlower", group = "Autonomous")
+public class redTipFlower extends OtonomTemel {
 
     @Override
     protected Pose baslangicPozu() {
@@ -26,9 +25,9 @@ public class kirmiziTipFlower extends OtonomTemel {
         konumaGit(25,48,180);
         kolIndir();
         intakeBaslat();
-        ileriGit(9).timeout(3);
+        ileriGit(10,2.5);
         bekle(1.1);
-        geriGit(9); // Flowerdan topu aldı
+        geriGit(10); // Flowerdan topu aldı
         intakeDurdur();
         kolKaldir();
     //    konumaGit(32,24,45); // Apriltag kontrolü için
@@ -47,9 +46,9 @@ public class kirmiziTipFlower extends OtonomTemel {
         konumaGit(48,118,90);
         kolIndir();
         intakeBaslat();
-        ileriGit(8.5);
+        ileriGit(9,2);
         bekle(1.2);
-        geriGit(8.5);
+        geriGit(9);
         intakeDurdur();
         kolKaldir();
         konumaGit(40,122,300);

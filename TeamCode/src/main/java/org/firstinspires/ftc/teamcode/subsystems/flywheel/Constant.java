@@ -17,6 +17,6 @@ public class Constant   {
             for (double[] pair : kRPMValues) {
                 kRPMMap.put(new InterpolatingDouble(pair[0]), new InterpolatingDouble(pair[1]));
             }
-        }
+         }
     }
 }

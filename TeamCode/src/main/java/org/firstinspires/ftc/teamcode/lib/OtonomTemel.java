@@ -20,7 +20,7 @@ public abstract class OtonomTemel extends LinearOpMode {
     public static final double ZAMAN_ASIMI_YOK = Double.POSITIVE_INFINITY;
     public static double SURUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
     public static double DONUS_ZAMAN_ASIMI_SN = ZAMAN_ASIMI_YOK;
-    public static double ATIS_ZAMAN_ASIMI_SN = 7.0;
+    public static double ATIS_ZAMAN_ASIMI_SN = 5.0;
 
     // ---------------- Diğer ayarlar (robotta test ederek değiştirin) ----------------
     /** Dönüşte bu kadar dereceye yaklaşınca "tamam" sayılır. */

@@ -6,8 +6,8 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import org.firstinspires.ftc.teamcode.lib.OtonomTemel;
 import org.firstinspires.ftc.teamcode.subsystems.Superstructure;
 
-@Autonomous(name = "kirmiziIttifakBekle", group = "Autonomous")
-public class kirmiziIttifakBekle extends OtonomTemel {
+@Autonomous(name = "redIttifakBekle", group = "Autonomous")
+public class redIttifakBekle extends OtonomTemel {
 
     @Override
     protected Pose baslangicPozu() {
@@ -23,7 +23,7 @@ public class kirmiziIttifakBekle extends OtonomTemel {
     protected void otonom() {
    //     baslangicPozu(64,8);
 
-        bekle(2);
+        bekle(8);
         ulastiMi();   // önce 8 sn beklemesi bitsin, sonra tag'e bak
         if (Superstructure.vision.seesTag(30,31,32,33)) {
             ileriGit(3);
